@@ -1,0 +1,158 @@
+Title: Retrieval-Augmented Generation: Architecture, Techniques, and Best Practices
+Authors: Research Synthesis Document
+Date: 2025
+
+Abstract:
+Retrieval-Augmented Generation (RAG) has emerged as a foundational technique for grounding large language model outputs in factual, domain-specific knowledge. By combining information retrieval with text generation, RAG systems reduce hallucination, improve factual accuracy, and enable LLMs to access knowledge beyond their training data. This document provides a comprehensive overview of RAG architectures, advanced techniques, evaluation methodologies, and best practices for building production-ready RAG systems.
+
+1. Introduction
+
+Large language models, despite their impressive capabilities, suffer from several limitations: they can hallucinate facts, their knowledge is frozen at training time, and they lack access to private or proprietary data. Retrieval-Augmented Generation addresses these limitations by augmenting the generation process with relevant information retrieved from external knowledge sources.
+
+The core RAG pipeline consists of three stages:
+1. Indexing: Processing and storing documents in a searchable format.
+2. Retrieval: Finding relevant documents or passages given a query.
+3. Generation: Using the retrieved context to generate an informed response.
+
+2. Document Processing and Indexing
+
+2.1 Document Loading
+RAG systems must handle diverse document formats including PDFs, web pages, databases, APIs, and structured data. Document loaders extract text content while preserving important metadata such as source, page numbers, and document structure.
+
+2.2 Text Chunking
+Documents are split into smaller chunks for efficient retrieval. Common chunking strategies include:
+- Fixed-size chunking: Split text into chunks of a predetermined number of tokens.
+- Recursive character splitting: Split text using a hierarchy of separators (paragraphs, sentences, words).
+- Semantic chunking: Split text based on semantic boundaries using embedding similarity.
+- Document-structure-aware chunking: Respect document structure such as headers, sections, and paragraphs.
+
+Key parameters:
+- Chunk size: Typically 500-2000 tokens. Larger chunks provide more context but may dilute relevance.
+- Chunk overlap: Usually 10-20% of chunk size. Overlap ensures that information at chunk boundaries is not lost.
+
+2.3 Embedding Generation
+Text chunks are converted into dense vector representations using embedding models. Popular embedding models include:
+- OpenAI text-embedding-ada-002 and text-embedding-3-small/large
+- Sentence-BERT variants
+- Cohere Embed models
+- Open-source models like BGE, E5, and GTE
+
+The choice of embedding model affects retrieval quality, with considerations including:
+- Dimensionality: Higher dimensions capture more nuance but require more storage.
+- Domain specificity: Models fine-tuned on domain-specific data may perform better.
+- Multilingual support: Essential for systems handling multiple languages.
+
+2.4 Vector Storage
+Embedded chunks are stored in vector databases optimized for similarity search:
+- ChromaDB: Lightweight, open-source, suitable for prototyping and small-scale applications.
+- Pinecone: Managed service with high scalability and low-latency retrieval.
+- Weaviate: Open-source with hybrid search capabilities (vector + keyword).
+- FAISS: Facebook's library for efficient similarity search, optimized for speed.
+- Qdrant: Open-source vector database with advanced filtering capabilities.
+
+3. Retrieval Strategies
+
+3.1 Basic Similarity Search
+The simplest retrieval approach uses cosine similarity or dot product between the query embedding and document embeddings to find the most relevant chunks. Parameter k (number of retrieved documents) is typically set between 3 and 20.
+
+3.2 Hybrid Search
+Combines dense vector search with traditional keyword-based search (BM25) for improved recall. Hybrid approaches capture both semantic meaning and exact term matches.
+
+3.3 Multi-Query Retrieval
+Generates multiple reformulations of the original query to retrieve a broader set of relevant documents. Each reformulation may capture different aspects of the user's intent.
+
+3.4 Contextual Compression
+After retrieval, an LLM or smaller model compresses the retrieved documents to extract only the most relevant portions, reducing noise in the context.
+
+3.5 Self-Query Retrieval
+The LLM automatically generates structured metadata filters from the user's natural language query, enabling more precise retrieval.
+
+3.6 Parent Document Retrieval
+Embeds smaller child chunks for precise matching but returns larger parent chunks for more comprehensive context.
+
+4. Generation with Retrieved Context
+
+4.1 Prompt Engineering for RAG
+The prompt structure significantly impacts generation quality:
+- System prompt: Defines the assistant's role and behavior constraints.
+- Context section: Presents retrieved documents with clear delimiters.
+- Question section: States the user's query clearly.
+- Instructions: Guide the model on how to use the context (e.g., "answer only from the provided context").
+
+4.2 Context Window Management
+With limited context windows, strategies for managing retrieved information include:
+- Relevance-based ordering: Place the most relevant documents first.
+- Stuffing: Include as many relevant documents as the context window allows.
+- Map-reduce: Process documents individually, then combine results.
+- Refine: Iteratively refine the answer by processing documents one at a time.
+
+5. Advanced RAG Techniques
+
+5.1 Agentic RAG
+Combines RAG with agentic capabilities, allowing the system to:
+- Decide when retrieval is necessary
+- Formulate optimal retrieval queries
+- Evaluate retrieved results and re-query if needed
+- Combine information from multiple retrieval steps
+
+5.2 Graph RAG
+Augments vector-based retrieval with knowledge graph structures, enabling:
+- Relationship-aware retrieval
+- Multi-hop reasoning over connected entities
+- More structured and comprehensive context
+
+5.3 Corrective RAG (CRAG)
+Implements a self-correction mechanism where the system evaluates the relevance of retrieved documents and takes corrective action (e.g., web search) when retrieved context is insufficient.
+
+5.4 Self-RAG
+The model generates special tokens that indicate when retrieval is needed, evaluates retrieved passages for relevance, and assesses its own generation for factual support.
+
+6. Evaluation of RAG Systems
+
+6.1 Retrieval Evaluation
+- Precision@k: Proportion of retrieved documents that are relevant.
+- Recall@k: Proportion of relevant documents that are retrieved.
+- Mean Reciprocal Rank (MRR): Average of the reciprocal ranks of the first relevant result.
+- Normalized Discounted Cumulative Gain (NDCG): Measures ranking quality considering position.
+
+6.2 Generation Evaluation
+- Faithfulness/Groundedness: Extent to which the response is supported by the retrieved context.
+- Relevance: How well the response addresses the user's question.
+- Completeness: Whether the response covers all aspects of the question.
+- Coherence: Logical flow and readability of the response.
+
+6.3 LLM-as-a-Judge
+Using an LLM to evaluate the quality of RAG outputs on dimensions like groundedness and relevance. This approach provides scalable, consistent evaluation that correlates well with human judgments.
+
+Evaluation scale (1-5):
+1 - The metric is not followed at all
+2 - The metric is followed only to a limited extent
+3 - The metric is followed to a good extent
+4 - The metric is followed mostly
+5 - The metric is followed completely
+
+7. Best Practices
+
+7.1 Data Quality
+- Clean and preprocess documents before indexing.
+- Maintain metadata for source tracking and filtering.
+- Regularly update the knowledge base.
+
+7.2 Chunking Strategy
+- Experiment with different chunk sizes for your specific use case.
+- Use appropriate overlap to maintain context across chunk boundaries.
+- Consider document structure when choosing chunking strategies.
+
+7.3 Retrieval Optimization
+- Tune the number of retrieved documents (k) based on evaluation.
+- Consider hybrid retrieval for comprehensive coverage.
+- Implement re-ranking for improved precision.
+
+7.4 Prompt Design
+- Clearly separate context from instructions.
+- Include explicit instructions on how to handle missing information.
+- Use few-shot examples when appropriate.
+
+8. Conclusion
+
+RAG has become an essential technique for building reliable, knowledge-grounded AI systems. As the field evolves, we see increasing integration of RAG with agentic capabilities, graph-based knowledge structures, and sophisticated self-correction mechanisms. The key to successful RAG implementation lies in careful attention to each stage of the pipeline — from document processing and chunking through retrieval and generation — with continuous evaluation and optimization.
